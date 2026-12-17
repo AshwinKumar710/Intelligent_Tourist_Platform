@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kerala Sustainable Tourism Redirection Dashboard</title>
+    
+    <!-- Outfit Font from Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    
+    <!-- Leaflet.js CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" 
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+          
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="css/style.css">
+    
+    <!-- Local Chart.js copy -->
+    <script src="js/chart.js"></script>
+    
+    <!-- Leaflet.js JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" 
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+</head>
+<body>
+    <script>
+        // Remote diagnostic tool catching early runtime exceptions
+        window.onerror = function(message, source, lineno, colno, error) {
+            const errorDiv = document.createElement('div');
+            errorDiv.style.position = 'fixed';
+            errorDiv.style.bottom = '15px';
+            errorDiv.style.left = '15px';
+            errorDiv.style.background = '#fee2e2';
+            errorDiv.style.color = '#b91c1c';
+            errorDiv.style.border = '2px solid #ef4444';
+            errorDiv.style.padding = '12px 15px';
+            errorDiv.style.borderRadius = '10px';
+            errorDiv.style.zIndex = '999999';
+            errorDiv.style.fontSize = '0.82rem';
+            errorDiv.style.fontFamily = 'Outfit, sans-serif';
+            errorDiv.style.boxShadow = '0 10px 15px -3px rgba(0,0,0,0.1)';
+            errorDiv.innerHTML = `<strong>JavaScript Diagnostic Alert:</strong><br>${message}<br><small style="color: #4b5563;">in ${source} at line ${lineno}:${colno}</small>`;
+            document.body.appendChild(errorDiv);
+            return false;
+        };
+    </script>
+    <!-- Starry background overlay -->
+    <div class="bg-stars"></div>
+    <div class="bg-glow"></div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header glass">
+            <div class="header-logo">
+                <i class="fa-solid fa-compass-drafting logo-icon"></i>
+                <div class="logo-text">
+                    <h1>PARAGON</h1>
+                    <span>Kerala Sustainable Tourism System</span>
+                </div>
+            </div>
+            
+            <div class="header-stats">
+                <div class="stat-badge">
+                    <span class="pulse-indicator status-green" id="system-status-indicator"></span>
+                    <span class="stat-label">System Status:</span>
+                    <span class="stat-val" id="system-status-text">Optimal</span>
+                </div>
+                <div class="stat-badge clock-badge">
+                    <i class="fa-regular fa-clock"></i>
+                    <span id="live-clock">22:22:00</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Grid -->
+        <main class="dashboard-grid">
+            
+            <!-- Left Column: Map & Planner/Simulation -->
+            <section class="panel left-panel" style="gap: 15px;">
+                
+                <!-- Map Card -->
+                <div class="card glass map-card" style="height: 480px;">
+                    <div id="map" style="height: 100%; width: 100%;"></div>
+                    <div class="map-overlay-legend glass">
+                        <h4>Crowd Status</h4>
+                        <div class="legend-item">
+                            <span class="legend-dot dot-green"></span>
+                            <span>Safe (&lt;50%)</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-dot dot-orange"></span>
+                            <span>Moderate (50%-80%)</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-dot dot-red"></span>
+                            <span>Overloaded (&gt;80%)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bottom Row: Itinerary Planner & Live Simulation -->
+                <div class="bottom-row">
+                    
+                    <!-- Card: Itinerary Planner & Guide -->
+                    <div class="card glass planner-card" style="margin-top: 0;">
+                        <div class="card-header">
+                            <i class="fa-solid fa-route card-icon"></i>
+                            <h2>Itinerary Planner & Guide</h2>
+                        </div>
+                        <div class="card-content">
+                            <div class="planner-form-grid" style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 15px;">
+                                <div>
+                                    <div class="form-group">
+                                        <label for="traveler-name">Traveler Name</label>
+                                        <input type="text" id="traveler-name" placeholder="E.g., Juwel" class="planner-input">
+                                    </div>
+                                    <div class="form-group" style="margin-top: 8px;">
+                                        <label for="travel-date">Start Date</label>
+                                        <input type="date" id="travel-date" class="planner-input">
+                                    </div>
+                                    <div class="form-group-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px;">
+                                        <div class="form-group" style="margin-bottom: 0;">
+                                            <label for="travel-days">Duration</label>
+                                            <input type="number" id="travel-days" min="1" max="12" value="2" class="planner-input">
+                                        </div>
+                                        <div class="form-group" style="margin-bottom: 0;">
+                                            <label for="travel-days-unit">Unit</label>
+                                            <div class="select-wrapper" style="position: relative;">
+                                                <select id="travel-days-unit" class="planner-input" style="height: 38px; padding: 0.4rem 0.7rem;">
+                                                    <option value="days">Days</option>
+                                                    <option value="hours">Hours</option>
+                                                </select>
+                                                <i class="fa-solid fa-chevron-down select-arrow" style="right: 10px; font-size: 0.7rem; top: 14px;"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="form-group" style="margin-top: 8px;">
+                                        <label for="traveler-count">Number of Tourists</label>
+                                        <input type="number" id="traveler-count" min="1" value="2" class="planner-input" placeholder="Number of tourists">
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="form-group">
+                                        <label>Select Places of Interest</label>
+                                        <div class="planner-checklist" id="planner-checklist" style="max-height: 175px;">
+                                            <!-- Populated dynamically -->
+                                        </div>
+                                    </div>
+                                    <button id="generate-itinerary-btn" class="btn btn-primary btn-glow btn-full" style="margin-top: 10px;">
+                                        <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Itinerary
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div id="itinerary-timeline" class="itinerary-timeline hidden" style="margin-top: 15px;">
+                                <h3>Your Custom Safe Timeline</h3>
+                                <div id="timeline-steps" class="timeline-steps" style="display: grid; grid-template-columns: 1fr; gap: 10px;">
+                                    <!-- Steps populated here -->
+                                </div>
+                                <button id="save-itinerary-btn" class="btn btn-outline btn-full" style="margin-top: 15px;">
+                                    <i class="fa-solid fa-floppy-disk"></i> Register Route in DB
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card: Live Simulation Engine & Monitor -->
+                    <div class="card glass simulator-card">
+                        <div class="card-header">
+                            <i class="fa-solid fa-gauge-high card-icon"></i>
+                            <h2>Simulation & Monitor</h2>
+                        </div>
+                        <div class="card-content">
+                            <!-- Hotspot Selector (Moved from monitor) -->
+                            <div class="form-group">
+                                <label for="destination-selector">Select Hotspot Location</label>
+                                <div class="select-wrapper" style="position: relative;">
+                                    <select id="destination-selector">
+                                        <!-- Populated dynamically -->
+                                    </select>
+                                    <i class="fa-solid fa-chevron-down select-arrow" style="right: 12px; top: 12px;"></i>
+                                </div>
+                            </div>
+
+                             <!-- Destination Stats -->
+                             <div class="metrics-container" style="margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                                 <div class="metric-row">
+                                     <span class="metric-label">Status</span>
+                                     <span id="dest-status-badge" class="badge status-safe">Safe</span>
+                                 </div>
+                                 <div class="metric-row">
+                                     <span class="metric-label">Tourists</span>
+                                     <span id="dest-tourists" class="metric-value">0</span>
+                                 </div>
+                                 <div class="metric-row">
+                                     <span class="metric-label">Capacity</span>
+                                     <span id="dest-capacity" class="metric-value">0</span>
+                                 </div>
+                             </div>
+                            
+                            <div class="capacity-bar-wrapper" style="margin-top: 8px;">
+                                <div class="capacity-bar-labels">
+                                    <span>Crowd Load Factor</span>
+                                    <span id="dest-percentage">0%</span>
+                                </div>
+                                <div class="progress-track">
+                                    <div id="dest-progress-bar" class="progress-fill" style="width: 0%"></div>
+                                </div>
+                            </div>
+
+                            <div style="margin-top: 10px; border-top: 1px solid var(--card-border); padding-top: 8px;">
+                                <p class="section-desc" style="margin-bottom: 8px;">Trigger simulation profile to test redistribution:</p>
+                                <div class="sim-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                                    <button class="btn btn-outline sim-trigger" data-sim="normal" style="padding: 6px;">
+                                        <i class="fa-solid fa-leaf"></i> Normal
+                                    </button>
+                                    <button class="btn btn-outline sim-trigger" data-sim="weekend" style="padding: 6px;">
+                                        <i class="fa-solid fa-umbrella-beach"></i> Weekend
+                                    </button>
+                                    <button class="btn btn-outline sim-trigger" data-sim="peak" style="padding: 6px;">
+                                        <i class="fa-solid fa-fire"></i> Peak
+                                    </button>
+                                    <button class="btn btn-outline sim-trigger" data-sim="monsoon" style="padding: 6px;">
+                                        <i class="fa-solid fa-cloud-showers-heavy"></i> Monsoon
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- Right Column: Graphs & Alerts -->
+            <section class="panel right-panel">
+                
+                <!-- Chart 1: 12-Hour Load Forecast -->
+                <div class="card glass chart-card" style="height: 280px; display: flex; flex-direction: column;">
+                    <div class="card-header">
+                        <i class="fa-solid fa-chart-line card-icon"></i>
+                        <h2>12-Hour Load Forecast</h2>
+                    </div>
+                    <div class="card-content" style="padding: 10px; flex-grow: 1;">
+                        <div class="chart-container" style="position: relative; width: 100%; height: 100%;">
+                            <canvas id="forecastChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chart 2: Live Carrying Capacity Load factor (Bar Chart) -->
+                <div class="card glass chart-card" style="height: 280px; display: flex; flex-direction: column;">
+                    <div class="card-header">
+                        <i class="fa-solid fa-chart-bar card-icon"></i>
+                        <h2>Kerala Hotspots Load Factors</h2>
+                    </div>
+                    <div class="card-content" style="padding: 10px; flex-grow: 1;">
+                        <div class="chart-container" style="position: relative; width: 100%; height: 100%;">
+                            <canvas id="capacityChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card: Redirection Advisory -->
+                <div class="card glass advisory-card">
+                    <div class="card-header">
+                        <i class="fa-solid fa-circle-exclamation card-icon"></i>
+                        <h2>Redirection Advisory</h2>
+                    </div>
+                    <div class="card-content">
+                        <div id="advisory-alert" class="advisory-message">
+                            <!-- Dynamic -->
+                        </div>
+                        <div class="advisory-recommendations-list" id="recommendations-container" style="display: flex; flex-direction: column; gap: 8px;">
+                            <!-- Dynamic -->
+                        </div>
+                        <button id="route-btn" class="btn btn-primary btn-glow btn-full" style="margin-top: 10px;" disabled>
+                            <i class="fa-solid fa-route"></i> Draw Redirection Path
+                        </button>
+                    </div>
+                </div>
+
+
+
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Application Script Files -->
+    <script src="js/map.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
